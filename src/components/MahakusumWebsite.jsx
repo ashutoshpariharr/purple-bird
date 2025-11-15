@@ -299,7 +299,7 @@ const PurpleBirdWebsite = () => {
                 Meet the Founder
               </h2>
               <p className="text-xl text-gray-300 mb-6 leading-relaxed">
-                Hi, I'm <span className="text-purple-400 font-semibold">Ajay Pratap Singh</span>, the founder of Purple Bird.
+                Hi, I'm <span className="text-purple-400 font-semibold">Ashutosh Parihar</span>, Developer and designer.
                 With a passion for fashion and technology, I've built a comprehensive clothing business
                 that serves customers both online and offline.
               </p>
