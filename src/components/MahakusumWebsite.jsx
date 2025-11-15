@@ -20,11 +20,70 @@ const PurpleBirdWebsite = () => {
     return () => { if (toastTimer.current) clearTimeout(toastTimer.current); };
   }, []);
 
+  // Modal for Learn More on services
+  const [modal, setModal] = useState({ open: false, title: '', body: '' });
+  const openServiceModal = (service) => {
+    setModal({ open: true, title: service.title, body: service.description + ' — More details coming soon.' });
+  };
+  const closeModal = () => setModal({ open: false, title: '', body: '' });
+
+  // Contact form state
+  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+
+  const handleContactChange = (e) => {
+    const { name, value } = e.target;
+    setContactForm((s) => ({ ...s, [name]: value }));
+  };
+
+  const handleContactSubmit = (e) => {
+    e.preventDefault();
+    const { name, email, message } = contactForm;
+    if (!name || !email || !message) {
+      setToast({ visible: true, message: 'Please fill all required fields.' });
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      toastTimer.current = setTimeout(() => setToast({ visible: false, message: '' }), 3000);
+      return;
+    }
+
+    // Save to localStorage as a simple server-less storage so you can retrieve messages locally
+    try {
+      const key = 'contact_submissions';
+      const prev = JSON.parse(localStorage.getItem(key) || '[]');
+      const entry = { name, email, message, ts: new Date().toISOString() };
+      prev.push(entry);
+      localStorage.setItem(key, JSON.stringify(prev));
+      console.log('Saved contact submission:', entry);
+    } catch (err) {
+      console.warn('Could not save contact submission', err);
+    }
+
+    // Open user's email client with a prefilled message so you receive it in your inbox
+    const to = 'heypurplebird@gmail.com';
+    const subject = `Website Contact: ${name}`;
+    const body = `Name: ${name}%0D%0AEmail: ${email}%0D%0AMessage:%0D%0A${message}%0D%0A%0D%0ASent from Purple Bird website`;
+    const mailto = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${body}`;
+    window.location.href = mailto;
+
+    // Show toast confirmation
+    setToast({ visible: true, message: 'Thanks — your message has been prepared. Check your email client to send.' });
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast({ visible: false, message: '' }), 4000);
+
+    // Reset form
+    setContactForm({ name: '', email: '', message: '' });
+  };
+
   useEffect(() => {
     const handleScroll = () => setScrollY(window.scrollY);
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Smooth scroll helper for on-page sections
+  const smoothScrollTo = (id) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const services = [
     {
@@ -61,17 +120,24 @@ const PurpleBirdWebsite = () => {
           <div className="font-semibold">{toast.message}</div>
         </div>
       </div>
+      {/* Service Modal (Learn More) */}
+      <div className={`fixed inset-0 z-40 transition-all ${modal.open ? 'pointer-events-auto' : 'pointer-events-none'}`} aria-hidden={!modal.open}>
+        <div className={`absolute inset-0 bg-black/60 transition-opacity ${modal.open ? 'opacity-100' : 'opacity-0'}`} onClick={closeModal}></div>
+        <div className={`max-w-2xl mx-auto bg-gray-900 rounded-2xl p-8 relative z-50 mt-24 shadow-2xl transform transition-all duration-300 ${modal.open ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`} style={{ marginLeft: 'auto', marginRight: 'auto' }} role="dialog" aria-modal="true">
+          <button onClick={closeModal} className="absolute top-4 right-4 text-gray-300 hover:text-white">✕</button>
+          <h3 className="text-2xl font-bold mb-3">{modal.title}</h3>
+          <p className="text-gray-300 mb-6">{modal.body}</p>
+          <div className="flex items-center gap-4">
+            <button onClick={() => { handleNotify(modal.title); closeModal(); }} className="bg-gradient-to-r from-purple-600 to-pink-600 px-5 py-2 rounded-full font-semibold">Notify Me</button>
+            <button onClick={closeModal} className="px-4 py-2 border border-gray-700 rounded-md">Close</button>
+          </div>
+        </div>
+      </div>
       {/* Navigation */}
       <nav className="fixed w-full z-50 bg-gray-900/80 backdrop-blur-lg border-b border-purple-500/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
-              {/* <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
-                <ShoppingBag className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-                Purple Bird
-              </span> */}
               <img src="./purple-logo.jpg" alt="Logo" className="w-10 h-10" />
             </div>
 
@@ -130,10 +196,10 @@ const PurpleBirdWebsite = () => {
             Your Ultimate Fashion Destination - From Dropshipping to Custom Prints
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button className="bg-gradient-to-r from-purple-600 to-pink-600 px-8 py-4 rounded-full font-semibold hover:scale-105 transform transition-all duration-300 shadow-2xl hover:shadow-purple-500/25">
+            <button onClick={() => smoothScrollTo('products')} className="bg-gradient-to-r from-purple-600 to-pink-600 px-8 py-4 rounded-full font-semibold hover:scale-105 transform transition-all duration-300 shadow-2xl hover:shadow-purple-500/25">
               Explore Collections
             </button>
-            <button className="border-2 border-purple-500 px-8 py-4 rounded-full font-semibold hover:bg-purple-500/20 transition-all duration-300">
+            <button onClick={() => smoothScrollTo('custom-orders')} className="border-2 border-purple-500 px-8 py-4 rounded-full font-semibold hover:bg-purple-500/20 transition-all duration-300">
               Custom Orders
             </button>
           </div>
@@ -165,6 +231,27 @@ const PurpleBirdWebsite = () => {
         </div>
       </section>
 
+      {/* Custom Orders - Coming Soon section */}
+      <section id="custom-orders" className="py-20 relative">
+        <div className="absolute inset-0 bg-gradient-to-r from-purple-900/10 to-pink-900/10" />
+        <div className="max-w-4xl mx-auto px-4 relative z-10 text-center">
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+            Custom Orders
+          </h2>
+          <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-8">
+            Personalized designs and bulk customization will be available soon. Tell us your requirements and we'll reach out.
+          </p>
+
+          <div className="bg-gray-800/50 backdrop-blur-sm rounded-3xl p-8 border border-purple-500/10 inline-block">
+            <div className="text-white text-lg mb-4">Coming Soon</div>
+            <div className="text-gray-400 mb-6">We are building a custom orders experience — bulk quotes, design approvals and fast fulfillment.</div>
+            <button onClick={() => handleNotify('custom orders')} className="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 rounded-full font-semibold hover:scale-105 transition-all duration-300">
+              Notify Me
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Services Section */}
       <section id="services" className="py-20 relative">
         <div
@@ -186,7 +273,7 @@ const PurpleBirdWebsite = () => {
 
           <div className="grid md:grid-cols-3 gap-8">
             {services.map((service, index) => (
-              <div 
+              <div
                 key={index}
                 className="group relative bg-gray-800/50 backdrop-blur-lg rounded-2xl p-8 hover:transform hover:scale-105 transition-all duration-500 border border-purple-500/20 hover:border-purple-500/50"
               >
@@ -195,7 +282,7 @@ const PurpleBirdWebsite = () => {
                 </div>
                 <h3 className="text-2xl font-bold mb-4 text-white">{service.title}</h3>
                 <p className="text-gray-300 mb-6 leading-relaxed">{service.description}</p>
-                <button className="flex items-center text-purple-400 hover:text-purple-300 font-semibold group-hover:translate-x-2 transition-all duration-300">
+                <button onClick={() => openServiceModal(service)} className="flex items-center text-purple-400 hover:text-purple-300 font-semibold group-hover:translate-x-2 transition-all duration-300">
                   Learn More <ArrowRight className="w-4 h-4 ml-2" />
                 </button>
               </div>
@@ -299,7 +386,7 @@ const PurpleBirdWebsite = () => {
                 Meet the Founder
               </h2>
               <p className="text-xl text-gray-300 mb-6 leading-relaxed">
-                Hi, I'm <span className="text-purple-400 font-semibold">Ashutosh Parihar</span>, Developer and designer.
+                Hi, I'm <span className="text-purple-400 font-semibold">Ajay Pratap Singh</span>, Founder and CEO of Purple Bird.
                 With a passion for fashion and technology, I've built a comprehensive clothing business
                 that serves customers both online and offline.
               </p>
@@ -309,7 +396,7 @@ const PurpleBirdWebsite = () => {
                 solutions that exceed expectations.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
-                <button className="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 rounded-full font-semibold hover:scale-105 transform transition-all duration-300">
+                <button onClick={() => smoothScrollTo('contact')} className="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 rounded-full font-semibold hover:scale-105 transform transition-all duration-300">
                   Our Story
                 </button>
               </div>
@@ -381,35 +468,47 @@ const PurpleBirdWebsite = () => {
             </div>
 
             <div className="bg-gray-800/50 backdrop-blur-lg rounded-2xl p-8 border border-purple-500/20">
-              <div className="space-y-6">
+              <form className="space-y-6" onSubmit={handleContactSubmit}>
                 <div>
                   <input
                     type="text"
+                    name="name"
+                    value={contactForm.name}
+                    onChange={handleContactChange}
                     placeholder="Your Name"
                     className="w-full bg-gray-700/50 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:border-purple-500 focus:outline-none transition-colors"
+                    required
                   />
                 </div>
                 <div>
                   <input
                     type="email"
+                    name="email"
+                    value={contactForm.email}
+                    onChange={handleContactChange}
                     placeholder="Your Email"
                     className="w-full bg-gray-700/50 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:border-purple-500 focus:outline-none transition-colors"
+                    required
                   />
                 </div>
                 <div>
                   <textarea
+                    name="message"
+                    value={contactForm.message}
+                    onChange={handleContactChange}
                     placeholder="Your Message"
                     rows="4"
                     className="w-full bg-gray-700/50 border border-gray-600 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:border-purple-500 focus:outline-none transition-colors resize-none"
+                    required
                   ></textarea>
                 </div>
                 <button
-                  onClick={() => alert('Message sent! We will contact you soon.')}
+                  type="submit"
                   className="w-full bg-gradient-to-r from-purple-600 to-pink-600 py-3 rounded-lg font-semibold hover:scale-105 transform transition-all duration-300 shadow-2xl hover:shadow-purple-500/25"
                 >
                   Send Message
                 </button>
-              </div>
+              </form>
             </div>
           </div>
         </div>
@@ -431,7 +530,7 @@ const PurpleBirdWebsite = () => {
               Elevating fashion experiences across the globe
             </p>
             <p className="text-gray-500 text-sm">
-              © 2025 Purple Bird. All rights reserved. | Founded by Ajay Pratap Singh
+              © 2025 Purple Bird. All rights reserved. | Developer and Designer Ashutosh Parihar
             </p>
           </div>
         </div>
